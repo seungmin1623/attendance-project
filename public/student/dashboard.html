@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>학생 대시보드</title>
+</head>
+<body>
+  <header style="display:flex; justify-content:space-between; align-items:center;">
+    <h1>학생 대시보드</h1>
+    <button id="logoutBtn">로그아웃</button>
+  </header>
+
+  <main>
+    <!-- 학생 정보 -->
+    <section style="margin-top:16px;">
+      <h3>내 정보</h3>
+      <div>
+        <p><strong>이름:</strong> <span id="studentName">-</span></p>
+        <p><strong>학번:</strong> <span id="studentUserId">-</span></p>
+        <p><strong>학과:</strong> <span id="studentDept">-</span></p>
+      </div>
+    </section>
+<div class="notification-icon" onclick="toggleDropdown()">🔔</div>
+<div id="notificationCount" class="notification-count"></div>
+
+<div id="notificationDropdown" class="notification-dropdown">
+  <div class="dropdown-header">알림</div>
+  <div id="notificationList"></div>
+</div>
+    <hr />
+
+    <!-- 수강 과목 -->
+    <section style="margin-top:16px;">
+      <h3>수강 과목</h3>
+
+      <!-- 로딩/안내 문구 -->
+      <p id="courseHint" class="muted">수강 과목을 불러오는 중...</p>
+
+      <!-- 과목 리스트 -->
+      <div id="courseGrid" class="course-grid"></div>
+    </section>
+  </main>
+
+<style>
+.course-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.course-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 16px;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.course-card:hover {
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+
+.course-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.course-semester {
+  font-size: 13px;
+  color: #555;
+  margin-bottom: 10px;
+}
+
+.course-instructor {
+  font-size: 13px;
+  color: #333;
+}
+
+.course-action {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #2563eb;
+  font-weight: 500;
+}
+
+/* 알림 아이콘 스타일 추가 */
+        .notification-icon {
+            position: absolute;
+            top: 20px;
+            right: 150px; /* 로그아웃 버튼 옆으로 이동 */
+            cursor: pointer;
+            font-size: 24px;
+            color: #34495e;
+        }
+        .notification-count {
+            position: absolute;
+            top: 15px;
+            right: 145px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 6px;
+            font-size: 12px;
+            z-index: 10;
+            display: none; /* 초기에는 숨김 */
+        }
+        .notification-dropdown {
+            position: absolute;
+            top: 55px;
+            right: 10px;
+            width: 300px;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 20;
+            display: none;
+        }
+        .dropdown-header {
+            padding: 10px;
+            font-weight: bold;
+            border-bottom: 1px solid #eee;
+        }
+        .dropdown-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            cursor: pointer;
+            }
+        .dropdown-item:hover {
+            background: #f1f4f8;
+        }
+
+        .noti-content {
+            max-width: 90%;
+        }
+
+        .noti-title {
+            font-weight: 600;
+            }
+
+            .noti-message {
+            font-size: 13px;
+            color: #555;
+            }
+
+            .noti-delete {
+            border: none;
+            background: none;
+            color: #999;
+            cursor: pointer;
+            }
+
+            .noti-delete:hover {
+            color: #e74c3c;
+            }
+        .unread {
+            font-weight: bold;
+            background-color: #ecf0f1;
+        }
+</style>
+
+  <script src="/common/auth.js"></script>
+  <script src="./dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>관리자 리포트 (감사 로그)</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: "Noto Sans KR", sans-serif;
+      background: #f5f6fa;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    th {
+      background: #2f3640;
+      color: white;
+      position: sticky;
+      top: 0;
+    }
+
+    tr:hover {
+      background: #f1f2f6;
+    }
+
+    .role-admin { color: #c0392b; font-weight: bold; }
+    .role-instructor { color: #2980b9; }
+    .role-student { color: #27ae60; }
+
+    .action {
+      font-weight: bold;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body>
+<div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px;">
+  <div class="stat-card" style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+    <h3 style="margin: 0 0 10px 0; color: #7f8c8d; font-size: 16px;">📋 공결 승인율</h3>
+    <div id="excuseRate" style="font-size: 28px; font-weight: bold; color: #3498db;">0%</div>
+    <div id="excuseDetail" style="font-size: 13px; color: #95a5a6; margin-top: 5px;">0 / 0 건</div>
+  </div>
+
+  <div class="stat-card" style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+  <h3 style="margin: 0 0 10px 0; color: #e74c3c; font-size: 16px;">🚨 결석 위험군 (누적)</h3>
+  <div id="absentRiskList" style="font-size: 13px; max-height: 100px; overflow-y: auto; padding-right: 5px;">
+    </div>
+</div>
+
+<div class="stat-card" style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+  <h3 style="margin: 0 0 10px 0; color: #f39c12; font-size: 16px;">⚠️ 지각 주의군 (누적)</h3>
+  <div id="tardyRiskList" style="font-size: 13px; max-height: 100px; overflow-y: auto; padding-right: 5px;">
+    </div>
+</div>
+</div>
+<div class="container">
+  <h1>📊 관리자 감사 로그</h1>
+
+  <div style="margin-bottom: 20px;">
+    <select id="actionType">
+      <option value="">전체 이벤트</option>
+      <option value="LOGIN">로그인</option>
+      <option value="CHANGE_PASSWORD">비밀번호 변경</option>
+      <option value="CREATE_USER">사용자 생성</option>
+      <option value="DELETE_USER">사용자 삭제</option>
+      <option value="CREATE_SEMESTER">학기 생성</option>
+      <option value="CREATE_COURSE">과목 생성</option>
+      <option value="START_ATTENDANCE">출석 시작</option>
+      <option value="END_ATTENDANCE">출석 마감</option>
+      <option value="UPDATE_ATTENDANCE_STATUS">출석 상태 수정</option>
+      <option value="CREATE_NOTICE">공지 등록</option>
+      <option value="DELETE_NOTICE">공지 삭제</option>
+      <option value="REQUEST_ABSENCE">공결 신청</option>
+      <option value="APPROVE_ABSENCE">공결 승인</option>
+      <option value="REJECT_ABSENCE">공결 반려</option>
+      <option value="APPLY_ABSENCE_TO_RECORD">공결 반영</option>
+      <option value="REQUEST_ATTENDANCE_APPEAL">출석 이의 신청</option>
+      <option value="RESOLVE_ATTENDANCE_APPEAL">이의 처리</option>
+
+    </select>
+
+    <input type="date" id="startDate">
+    <input type="date" id="endDate">
+
+    <input type="text" id="keyword" placeholder="설명 검색">
+
+    <button onclick="loadAuditLogs()">필터 적용</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>시간</th>
+        <th>사용자</th>
+        <th>역할</th>
+        <th>이벤트</th>
+        <th>설명</th>
+      </tr>
+    </thead>
+    <tbody id="logBody">
+      <tr>
+        <td colspan="5">로딩 중...</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+
+async function loadStats() {
+  try {
+    const res = await fetch('/admin/stats');
+    if (!res.ok) return; // 통계를 불러오지 못해도 로그는 나와야 하므로 조용히 리턴
+
+    const data = await res.json();
+
+    // 1-1. 공결 승인율 업데이트
+    const eStats = data.excuseStats || { total: 0, approved: 0 };
+    const eRate = eStats.total > 0 ? (eStats.approved / eStats.total * 100).toFixed(1) : 0;
+    document.getElementById("excuseRate").innerText = `${eRate}%`;
+    document.getElementById("excuseDetail").innerText = `${eStats.approved} / ${eStats.total} 건 승인`;
+
+    // 1-2. 결석 위험군 리스트 (보안을 위해 escape 처리 권장)
+    const absentDiv = document.getElementById("absentRiskList");
+    absentDiv.innerHTML = data.topAbsents && data.topAbsents.length > 0 
+      ? data.topAbsents.map(s => 
+          `<div style="display:flex; justify-content:space-between; margin-bottom:4px; border-bottom: 1px dashed #eee; padding-bottom:2px;">
+            <span>${s.User.name} <small class="muted">(${s.User.user_id})</small></span>
+            <b style="color:#e74c3c;">${s.count}회</b>
+          </div>`
+        ).join('') 
+      : "위험군 없음";
+
+    // 1-3. 지각 주의군 리스트
+    const tardyDiv = document.getElementById("tardyRiskList");
+    tardyDiv.innerHTML = data.topTardies && data.topTardies.length > 0
+      ? data.topTardies.map(s => 
+          `<div style="display:flex; justify-content:space-between; margin-bottom:4px; border-bottom: 1px dashed #eee; padding-bottom:2px;">
+            <span>${s.User.name} <small class="muted">(${s.User.user_id})</small></span>
+            <b style="color:#f39c12;">${s.count}회</b>
+          </div>`
+        ).join('')
+      : "주의군 없음";
+
+  } catch (err) {
+    console.error("통계 로드 에러:", err);
+  }
+}
+
+async function loadAuditLogs() {
+  try {
+    const params = new URLSearchParams();
+
+    const actionType = document.getElementById("actionType").value;
+    const startDate = document.getElementById("startDate").value;
+    const endDate = document.getElementById("endDate").value;
+    const keyword = document.getElementById("keyword").value;
+
+    if (actionType) params.append("actionType", actionType);
+    if (startDate && endDate) {
+      params.append("startDate", startDate);
+      params.append("endDate", endDate);
+    }
+    if (keyword) params.append("keyword", keyword);
+
+    const res = await fetch(`/admin/audit-logs?${params.toString()}`);
+    if (res.status === 401 || res.status === 403) {
+      alert("세션이 만료되었습니다. 다시 로그인해주세요.");
+      location.href = "/login.html";
+      return;
+    }
+
+    if (!res.ok) {
+      alert("리포트를 불러올 수 없습니다.");
+      return;
+    }
+
+    const data = await res.json();
+    const tbody = document.getElementById("logBody");
+    tbody.innerHTML = "";
+
+    if (data.logs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5">로그가 없습니다.</td></tr>`;
+      return;
+    }
+
+    data.logs.forEach(log => {
+      const tr = document.createElement("tr");
+
+      const roleClass =
+        log.actor_role === "admin" ? "role-admin" :
+        log.actor_role === "instructor" ? "role-instructor" :
+        "role-student";
+
+      tr.innerHTML = `
+        <td>${new Date(log.createdAt).toLocaleString()}</td>
+        <td>${log.User ? log.User.name : "-"}</td>
+        <td class="${roleClass}">${log.actor_role}</td>
+        <td class="action">${log.action_type}</td>
+        <td>${log.description}</td>
+      `;
+
+      tbody.appendChild(tr);
+    });
+
+  } catch (err) {
+    console.error(err);
+    alert("서버 오류 발생");
+  }
+}
+</script>
+
+<!-- 🔥 로그인 / 세션 공통 처리 -->
+<script src="/common/auth.js"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    const ok = await ensureLoggedIn("admin");
+    if (!ok) return;
+
+    loadStats();     // 상단 통계 로드
+    // 리포트 초기 로드
+    loadAuditLogs();
+  });
+</script>
+
+<button onclick="location.href='/admin/dashboard.html'" class="back-btn">
+  ← back
+</button>
+
+<style>
+  .back-btn {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    background: #718093;
+    color: white;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .back-btn:hover {
+    background: #57606f;
+  }
+</style>
+
+</body>
+</html>

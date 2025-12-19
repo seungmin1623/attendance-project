@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>교수 대시보드</title>
+  <link rel="stylesheet" href="./dashboard.css" />
+</head>
+<body>
+
+  <!-- 상단 -->
+  <header class="top">
+    <h1>👨‍🏫 교수 대시보드</h1>
+    <div class="top-actions">
+      <button id="logoutBtn">로그아웃</button>
+    </div>
+  </header>
+
+  <!-- 본문 2단 레이아웃 -->
+  <div class="layout">
+
+    <!-- 왼쪽: 교수 정보 -->
+    <aside class="panel">
+      <h2>내 정보</h2>
+
+      <div class="info-row">
+        <span class="label">이름</span>
+        <span class="value" id="profName">-</span>
+      </div>
+
+      <div class="info-row">
+        <span class="label">학과</span>
+        <span class="value" id="profDept">-</span>
+      </div>
+
+      <div class="info-row">
+        <span class="label">교번(ID)</span>
+        <span class="value" id="profUserId">-</span>
+      </div>
+      <div class="notification-count" id="notificationCount">0</div>
+          <div class="notification-icon" onclick="toggleDropdown()">🔔</div>
+
+          <div class="notification-dropdown" id="notificationDropdown">
+              <div class="dropdown-header">전체 알림</div>
+              <div id="notificationList">
+                  </div>
+          </div>
+      <hr />
+
+      <button onclick="location.href='/instructor/requests.html'" style="width:100%; padding:10px; border:none; border-radius:8px; background:#3498db; color:white; cursor:pointer; margin-bottom:10px;">
+        📌 공결 / 이의 관리
+      </button>
+
+      <p class="hint">
+        오른쪽에서 과목을 선택하면 주차 목록이 표시됩니다.
+      </p>
+    </aside>
+
+    <!-- 오른쪽: 과목 목록 + 주차 -->
+    <main class="panel">
+      <h2>맡은 과목</h2>
+
+      <!-- 과목 리스트 -->
+      <div id="courseList" class="list">
+        <!-- JS로 과목 버튼들이 들어갈 자리 -->
+        <p class="muted">과목을 불러오는 중...</p>
+      </div>
+
+      <hr />
+
+      <!-- 선택된 과목 정보 -->
+      <section>
+        <h2>선택한 과목</h2>
+        <p id="selectedCourseInfo" class="muted">
+          아직 선택된 과목이 없습니다.
+        </p>
+      </section>
+
+      <!-- 주차 리스트 -->
+      <section>
+        <h2>주차</h2>
+        <div id="weekList" class="list">
+          <p class="muted">과목을 선택하면 주차가 표시됩니다.</p>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <script src="/common/auth.js"></script>
+  <script src="./dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>사용자 관리</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Noto Sans KR", sans-serif;
+      background: #f5f6fa;
+      color: #333;
+    }
+
+    .container {
+      width: 80%;
+      margin: 40px auto;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      margin-top: 40px;
+      margin-bottom: 10px;
+      font-size: 22px;
+      color: #2f3640;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+      text-align: center;
+    }
+
+    th {
+      background: #2f3640;
+      color: white;
+    }
+
+    button {
+      padding: 8px 12px;
+      font-size: 14px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .btn-add {
+      background: #44bd32;
+      color: white;
+      margin-bottom: 15px;
+    }
+
+    .btn-edit {
+      background: #40739e;
+      color: white;
+    }
+
+    .btn-delete {
+      background: #e84118;
+      color: white;
+    }
+
+    /* 모달창 */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal {
+      background: white;
+      padding: 20px;
+      width: 360px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .modal h2 {
+      margin-top: 0;
+      margin-bottom: 15px;
+    }
+
+    .modal input, .modal select {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    .modal button {
+      width: 100%;
+      margin-top: 10px;
+      background: #273c75;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>사용자 관리</h1>
+
+  <button class="btn-add" onclick="openAddModal()">+ 사용자 추가</button>
+
+  <!-- 교수 목록 -->
+  <h2>👨‍🏫 교수 계정</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>이름</th>
+        <th>학과</th>
+        <th>수정</th>
+        <th>삭제</th>
+      </tr>
+    </thead>
+    <tbody id="instructorTableBody">
+      <!-- JS로 자동 채움 -->
+    </tbody>
+  </table>
+
+  <!-- 학생 목록 -->
+  <h2>👨‍🎓 학생 계정</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>이름</th>
+        <th>학과</th>
+        <th>수정</th>
+        <th>삭제</th>
+      </tr>
+    </thead>
+    <tbody id="studentTableBody">
+      <!-- JS로 자동 채움 -->
+    </tbody>
+  </table>
+</div>
+
+<!-- 사용자 추가 모달 -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <h2>사용자 추가</h2>
+    <input id="addName" placeholder="이름">
+    <input id="addUserId" placeholder="로그인 ID">
+    <input id="addPassword" placeholder="비밀번호" type="password">
+
+    <select id="addRole">
+      <option value="instructor">교수</option>
+      <option value="student">학생</option>
+    </select>
+
+    <select id="addDept">
+      <option value="">학과 선택</option>
+    </select>
+
+    <!-- Excel 업로드 열기 버튼 -->
+    <button class="btn-add" onclick="openExcelModal()" style="background:#9c88ff;">
+      📄 엑셀로 사용자 등록
+    </button>
+
+    <button onclick="createUser()">등록</button>
+    <button onclick="closeAddModal()" style="background:#aaa; margin-top:5px;">닫기</button>
+  </div>
+</div>
+
+<!-- 엑셀 업로드 모달 -->
+<div class="modal-bg" id="excelModal">
+  <div class="modal">
+    <h2>엑셀 파일 업로드</h2>
+
+    <input type="file" id="excelFile" accept=".xlsx,.xls" />
+
+    <button onclick="uploadExcel()">업로드</button>
+    <button onclick="closeExcelModal()" style="background:#aaa; margin-top:5px;">
+      취소
+    </button>
+  </div>
+</div>
+
+<!-- 사용자 수정 모달 -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <h2>사용자 수정</h2>
+
+    <input id="editName" placeholder="이름">
+    <input id="editPassword" placeholder="새 비밀번호 (옵션)" type="password">
+
+    <select id="editDept">
+      <option value="">학과 선택</option>
+    </select>
+
+    <button onclick="updateUser()">수정</button>
+    <button onclick="closeEditModal()" style="background:#aaa; margin-top:5px;">닫기</button>
+  </div>
+</div>
+
+<script>
+  let editTargetId = null;
+
+  // 학과 목록 불러오기
+  async function loadDepartments(selectBoxId) {
+    const res = await fetch("/admin/departments", { credentials: "same-origin" });
+    const list = await res.json();
+    const selectBox = document.getElementById(selectBoxId);
+
+    list.forEach(dept => {
+      const opt = document.createElement("option");
+      opt.value = dept.id;
+      opt.textContent = dept.name;
+      selectBox.appendChild(opt);
+    });
+  }
+
+  // 사용자 목록 불러오기 (교수 / 학생 분리)
+  async function loadUsers() {
+    const res = await fetch("/admin/users", { credentials: "same-origin" });
+    const users = await res.json();
+
+    const instructorBody = document.getElementById("instructorTableBody");
+    const studentBody = document.getElementById("studentTableBody");
+
+    instructorBody.innerHTML = "";
+    studentBody.innerHTML = "";
+
+    users.forEach(user => {
+      const tr = document.createElement("tr");
+      const deptName = user.Department ? user.Department.name : "-";
+
+      tr.innerHTML = `
+        <td>${user.user_id}</td>
+        <td>${user.name}</td>
+        <td>${deptName}</td>
+        <td><button class="btn-edit" onclick="openEditModal(${user.id}, '${user.name}', ${user.department_id || "null"})">수정</button></td>
+        <td><button class="btn-delete" onclick="deleteUser(${user.id})">삭제</button></td>
+      `;
+
+      if (user.role === "instructor") {
+        instructorBody.appendChild(tr);
+      } else if (user.role === "student") {
+        studentBody.appendChild(tr);
+      }
+    });
+  }
+
+  // 사용자 추가 모달 열기/닫기
+  function openAddModal() {
+    document.getElementById("addModal").style.display = "flex";
+  }
+  function closeAddModal() {
+    document.getElementById("addModal").style.display = "none";
+  }
+
+  // 사용자 생성 API
+  async function createUser() {
+    const name = document.getElementById("addName").value;
+    const user_id = document.getElementById("addUserId").value;
+    const password = document.getElementById("addPassword").value;
+    const role = document.getElementById("addRole").value;
+    const department_id = document.getElementById("addDept").value || null;
+
+    const res = await fetch("/admin/users", {
+      method: "POST",
+      credentials: "same-origin", 
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, user_id, password, role, department_id })
+    });
+
+    if (res.ok) {
+      alert("등록 완료!");
+      closeAddModal();
+      loadUsers();
+    } else {
+      const err = await res.json();
+      alert(err.error);
+    }
+  }
+
+  // 수정 모달 열기
+  function openEditModal(id, name, dept) {
+    editTargetId = id;
+    document.getElementById("editName").value = name;
+    document.getElementById("editDept").value = dept ?? "";
+    document.getElementById("editModal").style.display = "flex";
+  }
+  function closeEditModal() {
+    document.getElementById("editModal").style.display = "none";
+  }
+
+  // 사용자 수정 API
+  async function updateUser() {
+    const name = document.getElementById("editName").value;
+    const password = document.getElementById("editPassword").value;
+    const department_id = document.getElementById("editDept").value || null;
+
+    const data = { name, department_id };
+    if (password.trim() !== "") data.password = password;
+
+    const res = await fetch(`/admin/users/${editTargetId}`,{
+      method: "PUT",
+      credentials: "same-origin", 
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+
+    if (res.ok) {
+      alert("수정 완료!");
+      closeEditModal();
+      loadUsers();
+    } else {
+      const err = await res.json();
+      alert(err.error);
+    }
+  }
+
+  // 사용자 삭제
+  async function deleteUser(id) {
+    if (!confirm("정말 삭제할까요?")) return;
+
+    const res = await fetch(`/admin/users/${id}`, { method: "DELETE", credentials: "same-origin" });
+
+    if (res.ok) {
+      alert("삭제 완료");
+      loadUsers();
+    } else {
+      const err = await res.json();
+      alert(err.error);
+    }
+  }
+  // 엑셀 모달 제어
+function openExcelModal() {
+  document.getElementById("excelModal").style.display = "flex";
+}
+function closeExcelModal() {
+  document.getElementById("excelModal").style.display = "none";
+}
+
+async function uploadExcel() {
+  const fileInput = document.getElementById("excelFile");
+  if (!fileInput.files.length) {
+    alert("엑셀 파일을 선택하세요.");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+
+  const res = await fetch("/admin/users/upload-excel", {
+    method: "POST",
+    credentials: "same-origin",
+    body: formData,
+  });
+
+  const data = await res.json();
+
+  if (res.ok) {
+    alert("엑셀 등록 완료!");
+    closeExcelModal();
+    loadUsers(); // 기존 목록 갱신
+  } else {
+    alert(data.error);
+  }
+}
+
+</script>
+
+<button onclick="location.href='/admin/dashboard.html'" class="back-btn">
+  ← back
+</button>
+
+<style>
+  .back-btn {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    background: #718093;
+    color: white;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .back-btn:hover {
+    background: #57606f;
+  }
+</style>
+<!-- 🔥 로그인 / 세션 공통 처리 -->
+<script src="/common/auth.js"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    const ok = await ensureLoggedIn("admin");
+    if (!ok) return;
+
+    // 초기 로딩
+    loadDepartments("addDept");
+    loadDepartments("editDept");
+    loadUsers();
+  });
+</script>
+</body>
+</html>

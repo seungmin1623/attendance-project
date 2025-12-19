@@ -1,0 +1,39 @@
+body {
+  font-family: Arial, sans-serif;
+  padding: 20px;
+}
+
+section {
+  margin-bottom: 20px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  background-color: #f0f0f0;
+}
+
+td, th {
+  padding: 8px;
+  text-align: center;
+}
+
+button {
+  margin-right: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+/* ===============================
+   이의 신청된 학생 강조
+=============================== */
+.appeal-row {
+  background-color: #fff3cd; /* 연한 노랑 */
+}
+
+.appeal-row td {
+  font-weight: 600;
+}

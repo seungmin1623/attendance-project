@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <title>수강생 목록</title>
+     <style>
+        .container { max-width: 800px; margin: 50px auto; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h2 { border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 20px; }
+        .student-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f1f4f8; }
+        .student-info { flex-grow: 1; }
+        .student-name { font-weight: bold; font-size: 16px; color: #2c3e50; }
+        .student-id { font-size: 13px; color: #7f8c8d; margin-left: 10px; }
+        .chat-btn { background-color: #3498db; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; transition: background-color 0.2s; }
+        .chat-btn:hover { background-color: #2980b9; }
+        .back-btn { background-color: #7f8c8d; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 id="pageTitle">수강생 목록</h2>
+    
+    <div id="loadingStatus" style="text-align:center; padding:20px;">수강생 목록을 불러오는 중...</div>
+    
+    <div id="studentListContainer">
+        </div>
+    
+    <div style="margin-top: 30px; text-align: right;">
+        <button class="chat-btn back-btn" onclick="goBack()">대시보드로 돌아가기</button>
+    </div>
+</div>
+
+<script>
+    const params = new URLSearchParams(location.search);
+    const courseId = params.get("courseId");
+    const courseName = params.get("courseName");
+    
+    document.getElementById("pageTitle").textContent = `[${courseName}] 수강생 목록`;
+
+    async function loadStudents() {
+        const loadingStatus = document.getElementById("loadingStatus");
+        const listContainer = document.getElementById("studentListContainer");
+        listContainer.innerHTML = '';
+        loadingStatus.style.display = 'block';
+
+        if (!courseId) {
+            loadingStatus.textContent = '과목 ID가 누락되었습니다.';
+            return;
+        }
+
+        try {
+            // 수강생 목록을 가져오는 API 호출 (예상 경로)
+            const res = await fetch(`/instructor/courses/${courseId}/students`);
+            
+            if (!res.ok) {
+                loadingStatus.textContent = '수강생 목록을 불러오는 데 실패했습니다.';
+                return;
+            }
+
+            const data = await res.json();
+            const students = data.students || [];
+
+            loadingStatus.style.display = 'none';
+
+            if (students.length === 0) {
+                listContainer.innerHTML = '<p style="text-align:center;">현재 수강 중인 학생이 없습니다.</p>';
+                return;
+            }
+
+            students.forEach(student => {
+                // ⭐️ 학번/교번 (user_id) 필드를 가져옵니다. (백엔드 수정이 완료되어야 함)
+                const studentLoginId = student.user_id; 
+    
+    // ⭐️ 채팅용: Primary Key ID (student.id) 사용 (채팅 기능 복원)
+    const chatTargetId = student.id; 
+
+    // 렌더링에 사용할 ID
+    const displayId = studentLoginId || "ID 없음";
+
+    const item = document.createElement("div");
+    item.className = "student-item";
+    
+    item.innerHTML = `
+        <div class="student-info">
+            <span class="student-name">${student.name}</span>
+            <span class="student-id">(${displayId})</span> </div>
+        <button class="chat-btn" onclick="startChat('${chatTargetId}', '${student.name}')">
+            1:1 채팅
+        </button>
+    `;
+    listContainer.appendChild(item);
+});
+
+        } catch (e) {
+            console.error("수강생 목록 로딩 오류:", e);
+            loadingStatus.textContent = '서버 통신 중 오류가 발생했습니다.';
+        }
+    }
+
+    // 학생과 1:1 채팅방으로 이동
+    function startChat(targetId, studentName) {
+        // targetId는 학번 또는 고유 ID입니다.
+        location.href = 
+            `/chat/chat_room.html?courseId=${courseId}&targetId=${targetId}&targetName=${studentName}`;
+    }
+
+    function goBack() {
+        location.href = "/instructor/dashboard.html";
+    }
+
+    loadStudents();
+</script>
+
+</body>
+</html>

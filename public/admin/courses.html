@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>과목 관리</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Noto Sans KR", sans-serif;
+      background: #f5f6fa;
+      color: #333;
+    }
+
+    .container {
+      width: 85%;
+      margin: 40px auto;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin-bottom: 20px;
+    }
+
+    .top-bar {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    select {
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    .btn-add {
+      background: #44bd32;
+      color: white;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+      text-align: center;
+    }
+
+    th {
+      background: #2f3640;
+      color: white;
+    }
+
+    button {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      color: white;
+    }
+
+    .btn-edit { background: #40739e; }
+    .btn-delete { background: #e84118; }
+    .btn-assign { background: #8c7ae6; }
+
+    /* 모달 */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal {
+      background: white;
+      padding: 20px;
+      width: 380px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .modal h2 { margin-top: 0; }
+
+    .modal input, .modal select {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    .modal button {
+      width: 100%;
+      padding: 10px;
+      background: #b80808;
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>과목 관리</h1>
+
+  <div class="top-bar">
+    <label>학기 선택:</label>
+    <select id="semesterSelect" onchange="loadCourses()"></select>
+
+    <button class="btn-add" onclick="openAddModal()">+ 과목 추가</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>과목명</th>
+        <th>학과</th>
+        <th>담당 교수</th>
+        <th>수정</th>
+        <th>삭제</th>
+      </tr>
+    </thead>
+    <tbody id="courseTableBody">
+      <!-- JS로 채움 -->
+    </tbody>
+  </table>
+</div>
+
+<!-- 과목 추가 모달 -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <h2>과목 추가</h2>
+
+    <input id="addCourseName" placeholder="과목명 입력">
+    <select id="addDeptSelect"></select>
+    <select id="addInstructorSelect">
+      <option value="">담당 교수 선택 (옵션)</option>
+    </select>
+
+    <button onclick="createCourse()">등록</button>
+    <button onclick="closeAddModal()" style="background:#aaa; margin-top:5px;">닫기</button>
+  </div>
+</div>
+
+<!-- 과목 수정 모달 -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <h2>과목 수정</h2>
+
+    <input id="editCourseName">
+    <select id="editDeptSelect"></select>
+    <select id="editInstructorSelect">
+      <option value="">담당 교수 선택 (옵션)</option>
+    </select>
+
+    <button onclick="updateCourse()">수정</button>
+    <button onclick="closeEditModal()" style="background:#aaa; margin-top:5px;">닫기</button>
+  </div>
+</div>
+
+<!-- 교수 배정 모달 -->
+<div class="modal-bg" id="assignModal">
+  <div class="modal">
+    <h2>담당 교수 배정</h2>
+
+    <select id="assignInstructorSelect"></select>
+
+    <button onclick="assignInstructor()">배정하기</button>
+    <button onclick="closeAssignModal()" style="background:#aaa; margin-top:5px;">닫기</button>
+  </div>
+</div>
+
+<script>
+  let editId = null;
+  let assignCourseId = null;
+
+  // 학기 목록 불러오기
+  async function loadSemesters() {
+    const res = await fetch("/admin/semesters");
+    const list = await res.json();
+    const sel = document.getElementById("semesterSelect");
+
+    sel.innerHTML = "";
+
+    let currentId = null;
+
+    list.forEach(s => {
+      const opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = s.name + (s.is_current ? " (현재)" : "");
+      sel.appendChild(opt);
+
+      if (s.is_current) currentId = s.id;
+    });
+
+// 현재 학기가 있다면 자동 선택
+if (currentId) {
+  sel.value = currentId;
+}
+
+loadCourses(); // 과목 목록 로드
+  }
+
+  // 학과 목록
+  async function loadDepartments(selectId) {
+    const res = await fetch("/admin/departments");
+    const list = await res.json();
+    const sel = document.getElementById(selectId);
+
+    sel.innerHTML = "";
+    list.forEach(d => {
+      const opt = document.createElement("option");
+      opt.value = d.id;
+      opt.textContent = d.name;
+      sel.appendChild(opt);
+    });
+  }
+
+  // 교수 목록
+  async function loadInstructors(selectId) {
+    const res = await fetch("/admin/users?role=instructor");
+    const list = await res.json();
+    const sel = document.getElementById(selectId);
+
+    sel.innerHTML = '<option value="">담당 교수 선택 (옵션)</option>';
+    list.forEach(i => {
+      const opt = document.createElement("option");
+      opt.value = i.id;
+      opt.textContent = i.name;
+      sel.appendChild(opt);
+    });
+  }
+
+  // 과목 목록 로드
+  async function loadCourses() {
+    const semId = document.getElementById("semesterSelect").value;
+
+    const res = await fetch(`/admin/courses?semester_id=${semId}`);
+    const list = await res.json();
+    const tbody = document.getElementById("courseTableBody");
+
+    tbody.innerHTML = "";
+
+    list.forEach(c => {
+      const tr = document.createElement("tr");
+
+      tr.innerHTML = `
+        <td>${c.name}</td>
+        <td>${c.Department ? c.Department.name : "-"}</td>
+        <td>${c.Instructor ? c.Instructor.name : "-"}</td>
+        <td><button class="btn-edit" onclick="openEditModal(${c.id}, '${c.name}', ${c.department_id}, ${c.instructor_id})">수정</button></td>
+        <td><button class="btn-delete" onclick="deleteCourse(${c.id})">삭제</button></td>
+      `;
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  // 모달 제어
+  function openAddModal() {
+    loadDepartments("addDeptSelect");
+    loadInstructors("addInstructorSelect");
+    document.getElementById("addModal").style.display = "flex";
+  }
+  function closeAddModal() { document.getElementById("addModal").style.display = "none"; }
+
+  function openEditModal(id, name, deptId, instructorId) {
+    editId = id;
+
+    document.getElementById("editCourseName").value = name;
+    loadDepartments("editDeptSelect");
+    loadInstructors("editInstructorSelect");
+
+    setTimeout(() => {
+      document.getElementById("editDeptSelect").value = deptId;
+      document.getElementById("editInstructorSelect").value = instructorId || "";
+    }, 200);
+
+    document.getElementById("editModal").style.display = "flex";
+  }
+  function closeEditModal() { document.getElementById("editModal").style.display = "none"; }
+
+  function openAssignModal(courseId) {
+    assignCourseId = courseId;
+    loadInstructors("assignInstructorSelect");
+    document.getElementById("assignModal").style.display = "flex";
+  }
+  function closeAssignModal() { document.getElementById("assignModal").style.display = "none"; }
+
+
+  // 과목 생성
+  async function createCourse() {
+    const name = document.getElementById("addCourseName").value;
+    const department_id = document.getElementById("addDeptSelect").value;
+    const instructor_id = document.getElementById("addInstructorSelect").value || null;
+    const semester_id = document.getElementById("semesterSelect").value;
+
+    const res = await fetch("/admin/courses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, department_id, instructor_id, semester_id })
+    });
+
+    if (res.ok) {
+      alert("과목이 생성되었습니다!");
+      closeAddModal();
+      loadCourses();
+    } else {
+      alert((await res.json()).error);
+    }
+  }
+
+  // 과목 수정
+  async function updateCourse() {
+    const name = document.getElementById("editCourseName").value;
+    const department_id = document.getElementById("editDeptSelect").value;
+    const instructor_id = document.getElementById("editInstructorSelect").value || null;
+
+    const res = await fetch(`/admin/courses/${editId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, department_id, instructor_id })
+    });
+
+    if (res.ok) {
+      alert("수정 완료!");
+      closeEditModal();
+      loadCourses();
+    } else {
+      alert((await res.json()).error);
+    }
+  }
+
+  // 과목 삭제
+  async function deleteCourse(id) {
+    if (!confirm("정말 삭제하시겠습니까?")) return;
+
+    const res = await fetch(`/admin/courses/${id}`, { method: "DELETE" });
+
+    if (res.ok) {
+      alert("삭제 완료");
+      loadCourses();
+    } else {
+      alert((await res.json()).error);
+    }
+  }
+
+  // 교수 배정
+  async function assignInstructor() {
+    const instructor_id = document.getElementById("assignInstructorSelect").value;
+
+    const res = await fetch(`/admin/courses/${assignCourseId}/instructor`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ instructor_id })
+    });
+
+    if (res.ok) {
+      alert("담당 교수가 배정되었습니다!");
+      closeAssignModal();
+      loadCourses();
+    } else {
+      alert((await res.json()).error);
+    }
+  }
+
+</script>
+
+<button onclick="location.href='/admin/dashboard.html'" class="back-btn">
+  ← back
+</button>
+
+<style>
+  .back-btn {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    background: #718093;
+    color: white;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .back-btn:hover {
+    background: #57606f;
+  }
+</style>
+<!-- 🔥 로그인 / 세션 공통 처리 -->
+<script src="/common/auth.js"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    const ok = await ensureLoggedIn("admin");
+    if (!ok) return;
+
+    // 초기 실행
+    loadSemesters();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>공지 관리</title>
+  <style>
+    body { font-family: 'Noto Sans KR', sans-serif; background:#f5f6fa; padding:30px; }
+    h2 { margin-bottom: 10px; }
+    textarea, input { width:100%; padding:8px; margin-bottom:10px; }
+    button { padding:8px 14px; background:#3498db; color:white; border:none; border-radius:4px; cursor:pointer; margin-right:5px; }
+    .notice { background:white; padding:15px; margin-top:10px; border-radius:6px; position:relative; }
+    .date { font-size:12px; color:#888; }
+    .button-group { margin-bottom: 20px; }
+    .close-btn { background:#7f8c8d; }
+    .delete-btn { background:#e74c3c; position:absolute; top:10px; right:10px; }
+    .loading { opacity:0.6; pointer-events:none; }
+  </style>
+</head>
+<body>
+
+<h2 id="courseTitle">공지 관리</h2>
+
+<!-- 공지 작성 -->
+<div class="button-group">
+  <input id="title" placeholder="공지 제목 (최대 100자)" maxlength="100" />
+  <textarea id="content" rows="4" placeholder="공지 내용 (최대 1000자)" maxlength="1000"></textarea>
+  <button id="submitBtn" onclick="createNotice()">공지 등록</button>
+  <button class="close-btn" onclick="closePage()">닫기</button>
+</div>
+
+<hr />
+
+<!-- 공지 목록 -->
+<div id="noticeList"></div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const courseId = params.get("courseId");
+const courseName = params.get("courseName");
+const displayCourseName = courseName || "과목";
+
+document.getElementById("courseTitle").textContent = `${displayCourseName} 공지 관리`;
+
+const submitBtn = document.getElementById("submitBtn");
+
+// 공지 목록
+async function loadNotices() {
+  try {
+    const res = await fetch(`/notice/${courseId}`);
+    if (!res.ok) throw new Error();
+
+    const data = await res.json();
+    const list = document.getElementById("noticeList");
+    list.innerHTML = "";
+
+    if (data.notices.length === 0) {
+      list.innerHTML = "<p>등록된 공지가 없습니다.</p>";
+      return;
+    }
+
+    data.notices.forEach(n => {
+      const div = document.createElement("div");
+      div.className = "notice";
+      div.innerHTML = `
+        <button class="delete-btn" onclick="deleteNotice(${n.id})">삭제</button>
+        <strong>${n.title}</strong>
+        <p>${n.content}</p>
+        <div class="date">${new Date(n.createdAt).toLocaleString()}</div>
+      `;
+      list.appendChild(div);
+    });
+
+  } catch {
+    alert("공지 목록을 불러오는 데 실패했습니다.");
+  }
+}
+
+// 공지 작성
+async function createNotice() {
+  const title = document.getElementById("title").value.trim();
+  const content = document.getElementById("content").value.trim();
+
+  if (!title || !content) {
+    alert("제목과 내용을 입력하세요.");
+    return;
+  }
+
+  submitBtn.classList.add("loading");
+  submitBtn.textContent = "등록 중...";
+
+  try {
+    const res = await fetch(`/notice/${courseId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, content })
+    });
+
+    if (!res.ok) throw new Error();
+
+    document.getElementById("title").value = "";
+    document.getElementById("content").value = "";
+    loadNotices();
+
+  } catch {
+    alert("공지 등록 실패");
+  } finally {
+    submitBtn.classList.remove("loading");
+    submitBtn.textContent = "공지 등록";
+  }
+}
+
+// 공지 삭제
+async function deleteNotice(noticeId) {
+  if (!confirm("이 공지를 삭제하시겠습니까?")) return;
+
+  try {
+    const res = await fetch(`/notice/${noticeId}`, { method: "DELETE" });
+    if (!res.ok) throw new Error();
+    loadNotices();
+  } catch {
+    alert("공지 삭제 실패");
+  }
+}
+
+// 닫기
+function closePage() {
+  location.href = "/instructor/dashboard.html";
+}
+
+loadNotices();
+</script>
+</body>
+</html>

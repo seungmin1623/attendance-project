@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>공지사항</title>
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background:#f5f6fa;
+      padding:30px;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    h2 {
+      margin-bottom: 10px;
+    }
+    .date {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 20px;
+    }
+    .content {
+      white-space: pre-wrap;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+    .back-btn {
+      margin-top: 30px;
+      padding: 8px 16px;
+      background:#3498db;
+      color:white;
+      border:none;
+      border-radius:4px;
+      cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2 id="title">공지 제목</h2>
+  <div class="date" id="date"></div>
+  <div class="content" id="content"></div>
+
+  <button class="back-btn" onclick="goBack()">목록으로</button>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const courseId = params.get("courseId");
+const noticeId = params.get("noticeId");
+
+// 공지 단건 조회
+async function loadNotice() {
+  try {
+    const res = await fetch(`/notice/${courseId}/${noticeId}`);
+    if (!res.ok) throw new Error();
+
+    const notice = await res.json();
+
+    document.getElementById("title").textContent = notice.title;
+    document.getElementById("content").textContent = notice.content;
+    document.getElementById("date").textContent =
+      new Date(notice.createdAt).toLocaleString();
+
+    // 🔔 여기서 알림 읽음 처리 연결 가능
+    // await fetch(`/notifications/read/${notice.notificationId}`, { method: "PUT" });
+
+  } catch {
+    alert("공지 정보를 불러오지 못했습니다.");
+  }
+}
+
+function goBack() {
+  history.back();
+}
+
+loadNotice();
+</script>
+
+</body>
+</html>

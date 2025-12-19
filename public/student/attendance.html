@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>출석 페이지</title>
+</head>
+<body>
+
+  <h1>출석 페이지</h1>
+
+  <!-- 과목 정보 -->
+  <section>
+    <h3>과목 정보</h3>
+    <p>
+      과목명: <span id="courseName">-</span><br />
+      학기: <span id="semesterName">-</span><br />
+      담당교수: <span id="instructorName">-</span>
+    </p>
+  </section>
+
+  <hr />
+
+  <!-- 🔥 주차 선택 (이게 없어서 버튼이 안 나왔음) -->
+  <section>
+    <h3>주차 선택</h3>
+    <div id="weekButtons"></div>
+  </section>
+
+  <hr />
+
+  <!-- 출석 -->
+  <section>
+    <h3>출석</h3>
+
+    <p>
+      선택한 주차:
+      <strong><span id="selectedWeek">-</span></strong>
+    </p>
+
+    <p>
+      출석 상태:
+      <strong><span id="attendanceState">-</span></strong>
+    </p>
+    <!-- 공결 / 이의 신청 버튼 -->
+    <div id="requestButtons" style="margin-top:12px; display:none;">
+      <button id="absenceBtn">📄 공결 신청</button>
+      <button id="appealBtn">✉️ 이의 신청</button>
+    </div>
+
+    <!-- 공결 신청 폼(사유+파일+제출) -->
+    <div id="absenceFormArea" style="margin-top:10px; display:none;">
+      <div style="margin-bottom:8px;">
+        <label style="font-weight:600;">공결 사유</label><br/>
+        <textarea id="absenceReason" rows="4" style="width:320px;"></textarea>
+      </div>
+
+      <div style="margin-bottom:8px;">
+        <label style="font-weight:600;">증빙 파일 (선택)</label><br/>
+        <input
+          type="file"
+          id="absenceFile"
+          accept=".jpg,.jpeg,.png,.pdf,.doc,.docx"
+        />
+        <div id="fileHint" style="font-size:12px;color:#666;margin-top:4px;">
+          이미지 / PDF / Word (최대 5MB)
+        </div>
+      </div>
+
+      <button id="submitAbsenceBtn" type="button">공결 제출</button>
+      <button id="cancelAbsenceBtn" type="button">취소</button>
+    </div>
+
+
+    <button id="checkinBtn" style="display:none;">
+      출석하기
+    </button>
+  </section>
+
+<button onclick="location.href='/student/dashboard.html'" class="back-btn">
+  ← back
+</button>
+<style>
+.back-btn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: #718093;
+  color: white;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+.back-btn:hover {
+  background: #57606f;
+}
+</style>
+
+  <script src="/common/auth.js"></script>
+  <script src="./attendance.js"></script>
+</body>
+</html>

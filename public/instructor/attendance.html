@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>출석 관리</title>
+  <link rel="stylesheet" href="./attendance.css" />
+</head>
+<body>
+
+  <h1 id="title">출석 관리</h1>
+
+  <!-- 출석 상태 표시 -->
+  <section>
+  <p><strong>과목:</strong> <span id="courseName">-</span></p>
+  <p><strong>주차:</strong> <span id="weekInfo">-</span></p>
+  <p>
+    <strong>현재 상태:</strong>
+    <span id="sessionState">-</span>
+  </p>
+  </section>
+
+  <hr />
+
+
+  <!-- 출석 방식 -->
+  <section>
+    <h3>출석 방식</h3>
+    <label>
+      <input type="radio" name="mode" value="electronic" checked>
+      전자출결
+    </label>
+    <label>
+      <input type="radio" name="mode" value="manual">
+      호명출결
+    </label>
+  </section>
+
+  <!-- 출석 제어 버튼 -->
+  <section>
+    <button id="startBtn">출석 시작</button>
+    <button id="finishBtn">출석 마감</button>
+    <button id="editBtn">수정 모드</button>
+  </section>
+
+  <!-- 학생 출석 테이블 -->
+  <section>
+    <h3>학생 목록</h3>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>이름</th>
+          <th>출석 상태</th>
+        </tr>
+      </thead>
+      <tbody id="studentTableBody"></tbody>
+    </table>
+  </section>
+
+  <!-- 출석 요약 -->
+  <section>
+    <h3>출석 요약</h3>
+    <p id="summary"></p>
+  </section>
+
+<button onclick="location.href='/instructor/dashboard.html'" class="back-btn">
+← back
+</button>
+<style>
+.back-btn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+
+  background: #718093;
+  color: white;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  z-index: 1000; /* 다른 요소 위로 */
+}
+
+.back-btn:hover {
+  background: #57606f;
+}
+</style>
+
+  <script src="/common/auth.js"></script>
+  <script src="./attendance.js"></script>
+</body>
+</html>

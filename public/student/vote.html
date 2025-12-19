@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>투표 결과 확인</title>
+    
+    <style>
+        /* ... (교수님이 제공하신 스타일 유지) ... */
+        .vote-box { max-width: 550px; margin: 50px auto; padding: 30px; background: white; border-radius: 12px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        /* 과목명 스타일 추가 */
+        #vCourseName { display: block; color: #3498db; font-weight: bold; font-size: 14px; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+<div class="vote-box">
+    <small id="vCourseName"></small>
+    <h2 id="vTitle" style="margin-top: 5px;">투표 로딩 중...</h2>
+    <p id="vContent" style="color: #666;"></p>
+    <hr>
+    <div id="displayArea"></div>
+    <button class="btn-back" onclick="location.href='/student/dashboard.html'">🏠 대시보드로 돌아가기</button>
+</div>
+
+<script>
+    const voteId = new URLSearchParams(location.search).get("voteId");
+
+    async function loadVoteDetail() {
+        try {
+            const res = await fetch(`/vote/detail/${voteId}`);
+            const data = await res.json();
+            
+            if (!data.success) throw new Error(data.error);
+
+            const { vote, myResponse, counts } = data;
+            const config = JSON.parse(vote.result_data);
+            const options = config.options;
+
+            // 과목명과 제목 표시 (vote.Course.name 참조)
+            document.getElementById("vCourseName").innerText = `📚 ${vote.Course ? vote.Course.name : '과목'}`;
+            document.getElementById("vTitle").innerText = vote.title;
+            document.getElementById("vContent").innerText = vote.content;
+            
+            const displayArea = document.getElementById("displayArea");
+            displayArea.innerHTML = ""; // 초기화
+
+            const countsMap = {};
+            let totalVotes = 0;
+            counts.forEach(c => {
+                countsMap[c.choice] = parseInt(c.count);
+                totalVotes += parseInt(c.count);
+            });
+
+            if (vote.status === 'closed' || myResponse) {
+                let html = `<div class="result-container">`;
+                html += vote.status === 'closed' ? `<h3 class="closed-header">🔒 본 투표는 마감되었습니다.</h3>` : `<h3>✅ 투표 참여 완료 (현황)</h3>`;
+
+                options.forEach(opt => {
+                    const count = countsMap[opt] || 0;
+                    const percent = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+                    const isMyChoice = myResponse && myResponse.choice === opt;
+
+                    html += `
+                        <div class="result-row">
+                            <div class="result-label">
+                                <span>${opt} ${isMyChoice ? '<span class="my-choice-tag">내 선택</span>' : ''}</span>
+                                <span>${count}표 (${percent}%)</span>
+                            </div>
+                            <div class="bar-bg"><div class="bar-fill" style="width: ${percent}%"></div></div>
+                        </div>`;
+                });
+                displayArea.innerHTML = html + `</div>`;
+            } else {
+                displayArea.innerHTML = `<h3>👇 선택지를 클릭하여 투표하세요.</h3>`;
+                options.forEach(opt => {
+                    const btn = document.createElement("button");
+                    btn.className = "opt-btn";
+                    btn.innerText = opt;
+                    btn.onclick = () => submitVote(opt);
+                    displayArea.appendChild(btn);
+                });
+            }
+        } catch (e) {
+            console.error("로딩 에러:", e);
+            alert("⚠️ 투표 정보를 불러오지 못했습니다.");
+        }
+    }
+
+    async function submitVote(choice) {
+        if(!confirm(`'${choice}'(으)로 투표하시겠습니까?`)) return;
+        try {
+            const res = await fetch(`/vote/submit/${voteId}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ choice })
+            });
+            if(res.ok) {
+                alert("✅ 투표가 완료되었습니다!");
+                location.reload();
+            }
+        } catch (e) { alert("⚠️ 서버 오류"); }
+    }
+
+    loadVoteDetail();
+</script>
+</body>
+</html>
